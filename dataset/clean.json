@@ -1,0 +1,59 @@
+{
+  "id": "clean",
+  "original": {
+    "Montag": "Reis mit Erbsen",
+    "Dienstag": "Nudeln mit Tomatensoße",
+    "Mittwoch": "Kartoffeln mit Quark",
+    "Donnerstag": "Lachs mit Brokkoli",
+    "Freitag": "Milchreis mit Zimt"
+  },
+  "expected": {
+    "meals": [
+      {
+        "day": "Montag",
+        "text": "Reis mit Erbsen",
+        "ingredients": [
+          "Reis",
+          "Erbsen"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Dienstag",
+        "text": "Nudeln mit Tomatensoße",
+        "ingredients": [
+          "Nudeln",
+          "Tomatensoße"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Mittwoch",
+        "text": "Kartoffeln mit Quark",
+        "ingredients": [
+          "Kartoffeln",
+          "Quark"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Donnerstag",
+        "text": "Lachs mit Brokkoli",
+        "ingredients": [
+          "Lachs",
+          "Brokkoli"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Freitag",
+        "text": "Milchreis mit Zimt",
+        "ingredients": [
+          "Milchreis",
+          "Zimt"
+        ],
+        "status": "readable"
+      }
+    ]
+  }
+}

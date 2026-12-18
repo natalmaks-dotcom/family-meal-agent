@@ -1,0 +1,59 @@
+{
+  "id": "photo",
+  "original": {
+    "Montag": "Hirse mit Kürbis",
+    "Dienstag": "Spätzle mit Käse",
+    "Mittwoch": "Hähnchen mit Möhren",
+    "Donnerstag": "Bulgur mit Gurken",
+    "Freitag": "Pizza mit Paprika"
+  },
+  "expected": {
+    "meals": [
+      {
+        "day": "Montag",
+        "text": "Hirse mit Kürbis",
+        "ingredients": [
+          "Hirse",
+          "Kürbis"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Dienstag",
+        "text": "Spätzle mit Käse",
+        "ingredients": [
+          "Spätzle",
+          "Käse"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Mittwoch",
+        "text": "Hähnchen mit Möhren",
+        "ingredients": [
+          "Hähnchen",
+          "Möhren"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Donnerstag",
+        "text": "Bulgur mit Gurken",
+        "ingredients": [
+          "Bulgur",
+          "Gurken"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Freitag",
+        "text": "Pizza mit Paprika",
+        "ingredients": [
+          "Pizza",
+          "Paprika"
+        ],
+        "status": "readable"
+      }
+    ]
+  }
+}

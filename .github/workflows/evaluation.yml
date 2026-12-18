@@ -1,0 +1,49 @@
+name: Kindergarten Menu AI Evaluation
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Offline tests
+        run: python -m unittest discover -s tests -v
+      - name: Collect Gemini outputs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python run.py collect results
+      - name: Evaluate saved outputs
+        run: |
+          code=0
+          python run.py score results || code=$?
+          case "$code" in
+            2) echo "::error::API, credentials or input failure" ;;
+            3) echo "::error::Automated AI quality targets missed" ;;
+            0) ;;
+            *) echo "::error::Evaluation infrastructure failure" ;;
+          esac
+          exit "$code"
+      - name: Publish summary
+        if: always()
+        run: |
+          if test -f results/summary.md; then
+            cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Setup, tests or execution failed before scoring. See step logs." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu-evaluation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
+          if-no-files-found: warn
