@@ -46,7 +46,9 @@ class Extraction(unittest.TestCase):
         request = self.send.call_args.args[1]
         self.assertTrue(request.url.path.endswith(f"/{menu.MODEL}:generateContent"))
         data = json.loads(request.content)
-        self.assertEqual(data["generationConfig"]["responseMimeType"], "application/json")
+        self.assertEqual(
+            data["generationConfig"]["responseMimeType"], "application/json"
+        )
         self.assertIn("responseJsonSchema", data["generationConfig"])
         self.assertIn("image/png", str(data["contents"]))
 
@@ -80,7 +82,8 @@ class Extraction(unittest.TestCase):
 
     def test_api_errors_and_no_retries(self):
         for code, msg in [
-            (403, "authentication"),
+            (401, "authentication"),
+            (403, "permission_denied"),
             (429, "quota"),
             (500, "API request"),
         ]:
@@ -91,7 +94,43 @@ class Extraction(unittest.TestCase):
                 with self.assertRaisesRegex(menu.Failure, msg) as error:
                     menu.extract(self.path)
                 self.assertNotIn("sensitive", str(error.exception))
-        self.assertEqual(self.send.call_count, 3)
+        self.assertEqual(self.send.call_count, 4)
+
+    def test_invalid_key_marker_preserves_http_status(self):
+        self.respond(
+            400, {"error": {"code": 400, "message": "API_KEY_INVALID private"}}
+        )
+        with self.assertRaises(menu.ApiFailure) as caught:
+            menu.extract(self.path)
+        self.assertEqual(
+            str(caught.exception),
+            "Gemini API request failed (HTTP 400, authentication)",
+        )
+
+    def test_api_status_is_sanitized(self):
+        for code, category in [
+            (400, "bad_request"),
+            (503, "service_unavailable"),
+            (504, "gateway_timeout"),
+            (499, "client_error"),
+        ]:
+            with self.subTest(code=code):
+                self.respond(
+                    code,
+                    {
+                        "error": {
+                            "code": 429,
+                            "status": "private",
+                            "message": "private URL and credentials",
+                        }
+                    },
+                )
+                with self.assertRaises(menu.ApiFailure) as caught:
+                    menu.extract(self.path)
+                self.assertEqual(caught.exception.http_status, code)
+                self.assertEqual(caught.exception.category, category)
+                self.assertNotIn("private", str(caught.exception))
+        self.assertEqual(self.send.call_count, 4)
 
     def test_invalid_response(self):
         self.respond(200, {"candidates": []})
@@ -193,14 +232,49 @@ class Pipeline(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch.object(menu, "infer", side_effect=fake) as mock,
+            patch.object(run.time, "sleep") as sleep,
             redirect_stdout(io.StringIO()),
         ):
             out = Path(tmp) / "run"
             run.collect(out)
+            if not failure:
+                self.assertEqual([c.args for c in sleep.call_args_list], [(61,)] * 3)
             code = run.score(out)
             self.assertEqual(mock.call_count, 4)
             self.assertTrue((out / "summary.md").exists())
             return code, run.read(out / "report.json"), (out / "report.md").read_text()
+
+    def test_two_api_failures_with_safe_diagnostics(self):
+        def fake(path):
+            if path.stem in ("clean", "partial"):
+                raise menu.ApiFailure(503)
+            return json.dumps(truth(path.stem))
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(menu, "infer", side_effect=fake) as mock,
+            patch.object(run.time, "sleep") as sleep,
+            redirect_stdout(io.StringIO()) as log,
+        ):
+            out = Path(tmp) / "run"
+            run.collect(out)
+            self.assertEqual(run.score(out), 2)
+            self.assertEqual(mock.call_count, 4)
+            self.assertEqual([c.args for c in sleep.call_args_list], [(61,)] * 3)
+            report = run.read(out / "report.json")
+            self.assertIsNone(report["overall"]["automated_pass"])
+            self.assertEqual(report["overall"]["metrics"]["uncertainty"]["total"], 0)
+            for name in ("run.json", "report.json"):
+                failures = [c for c in run.read(out / name)["cases"] if "error" in c]
+                self.assertEqual([c["id"] for c in failures], ["clean", "partial"])
+                for case in failures:
+                    self.assertEqual(case["http_status"], 503)
+                    self.assertEqual(case["category"], "service_unavailable")
+                    self.assertIn(case["id"] + " " + case["error"], log.getvalue())
+                    self.assertIn(
+                        case["id"] + ": " + case["error"],
+                        (out / "summary.md").read_text(),
+                    )
 
     def test_reports(self):
         code, data, text = self.simulate()

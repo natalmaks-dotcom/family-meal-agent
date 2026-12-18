@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -11,6 +12,7 @@ import menu
 from evaluate import aggregate, compare, markdown
 
 DATA = menu.ROOT / "dataset"
+CASE_PAUSE_SECONDS = 61
 
 
 def save(path, data):
@@ -49,6 +51,7 @@ def collect(out):
         commit=commit(),
         cases=[],
     )
+    pause = False
     for path in files:
         case = path.stem
         truth = read(path)
@@ -64,11 +67,19 @@ def collect(out):
             raise ValueError(f"Expected one image for {case}")
         entry = dict(id=case, expected=expected)
         meta["cases"].append(entry)
+        if pause:
+            time.sleep(CASE_PAUSE_SECONDS)
+        pause = True
         try:
             raw = menu.infer(images[0])
         except menu.Failure as exc:
             entry["error"] = str(exc)
-            print(case, entry["error"])
+            if isinstance(exc, menu.ApiFailure):
+                entry.update(http_status=exc.http_status, category=exc.category)
+            elif not isinstance(exc, menu.RequestFailure):
+                # Local image and credentials checks failed before any request.
+                pause = False
+            print(case, entry["error"], flush=True)
         else:
             try:
                 result = menu.Menu.model_validate_json(raw)

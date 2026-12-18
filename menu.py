@@ -52,6 +52,39 @@ class Failure(Exception):
     """Only fixed, safe messages may reach the console."""
 
 
+class RequestFailure(Failure):
+    """A request may have been sent, even without an HTTP response."""
+
+
+class ApiFailure(RequestFailure):
+    """Only copy numeric HTTP status and locally defined categories."""
+
+    def __init__(self, code, *, invalid_key=False):
+        self.http_status = code if type(code) is int and 400 <= code <= 599 else None
+        fallback = "unknown"
+        if self.http_status:
+            fallback = "server_error" if code >= 500 else "client_error"
+        self.category = {
+            400: "bad_request",
+            401: "authentication",
+            403: "permission_denied",
+            404: "not_found",
+            408: "request_timeout",
+            413: "payload_too_large",
+            415: "unsupported_media_type",
+            429: "rate_or_quota_limit",
+            500: "internal_error",
+            502: "bad_gateway",
+            503: "service_unavailable",
+            504: "gateway_timeout",
+        }.get(self.http_status, fallback)
+        if invalid_key:
+            self.category = "authentication"
+        super().__init__(
+            f"Gemini API request failed (HTTP {self.http_status or 'unknown'}, {self.category})"
+        )
+
+
 def image_part(path):
     try:
         if path.stat().st_size > 14_000_000:
@@ -90,13 +123,11 @@ def infer(path, model=MODEL):
             )
             return response.text or ""
     except errors.APIError as exc:
-        if exc.code in (401, 403) or "API_KEY_INVALID" in str(exc):
-            raise Failure("API authentication or permission failure") from None
-        if exc.code == 429:
-            raise Failure("API rate or quota limit") from None
-        raise Failure("Gemini API request failed") from None
+        raise ApiFailure(exc.code, invalid_key="API_KEY_INVALID" in str(exc)) from None
     except Exception:
-        raise Failure("SDK configuration, timeout or transport failure") from None
+        raise RequestFailure(
+            "SDK configuration, timeout or transport failure"
+        ) from None
 
 
 def extract(path):

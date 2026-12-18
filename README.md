@@ -89,6 +89,19 @@ The schema requires five unique German weekdays, each with `text`,
 `ingredients` and `status` (readable, missing, unreadable or ambiguous).
 No identifiable content means empty text and an empty ingredient list.
 
+Collection waits 61 seconds after each attempted request before starting
+the next case, including after API errors. Four cases add about three minutes
+of waiting. Actions serializes these runs. This conservative pace allows at most
+one request per rolling minute within a collection. Other project traffic,
+token and daily quotas still apply. Check your project's
+[rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) before running.
+
+For API errors, check the case ID, HTTP status and fixed category in the
+job summary, or the case fields `http_status` and `category` in `run.json`
+and `report.json`. Raw provider error messages and headers are excluded.
+A 429 can indicate rate or quota exhaustion. Transport failures may have
+no HTTP response. Older artifacts cannot recover omitted status codes.
+
 Each collection requires a fresh directory. It saves validated case JSON,
 invalid replies as `*.invalid.txt`, and `run.json` with expected outputs and
 run metadata. Scoring writes `report.md`, `summary.md` and `report.json`.

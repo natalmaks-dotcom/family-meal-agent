@@ -184,6 +184,10 @@ def markdown(report, brief=False):
         "",
         *table(overall),
     ]
+    if brief:
+        for case in report["cases"]:
+            if "error" in case:
+                lines.extend(["", f"- {case['id']}: {case['error']}"])
     if not brief:
         for case in report["cases"]:
             lines += ["", f"## {case['id']}"]
