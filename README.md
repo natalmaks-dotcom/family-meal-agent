@@ -80,18 +80,24 @@ unset GEMINI_API_KEY
 python run.py score results/trial-01
 ```
 
-The single-image command makes one request. Collection makes four more
-(one per JSON fixture, one SDK attempt each, 60 second timeout,
-no retries or automatic continuations). Run only
-the commands you need. Images must be JPEG or PNG up to 14 MB and 25 MP.
+The single-image command makes one request. Collection tries each fixture
+once before retrying only HTTP 500, 502, 503 or 504 failures, once per image.
+The entire evaluation stops sending requests at eight attempts. Skipped
+cases or unresolved failures leave the run incomplete. HTTP 429, transport
+errors and invalid responses never trigger retries. Each SDK call has a
+60-second timeout with SDK retries and automatic continuations disabled.
+Run only the commands you need. Images must be JPEG or PNG up to 14 MB and 25 MP.
 Only prompt, image and output schema go to Gemini. Ground truth stays local.
 The schema requires five unique German weekdays, each with `text`,
 `ingredients` and `status` (readable, missing, unreadable or ambiguous).
 No identifiable content means empty text and an empty ingredient list.
 
 Collection waits 61 seconds after each attempted request before starting
-the next case, including after API errors. Four cases add about three minutes
-of waiting. Actions serializes these runs. This conservative pace allows at most
+the next request, including retries. Four cases add 3–7 minutes of waiting.
+The 25-minute job timeout accommodates eight 60-second requests, seven
+61-second waits and setup. Both JSON reports store the total `attempt_count`
+and separate `initial` and optional `retry` outcomes per case. Scoring uses
+only the final outcome. Actions serializes these runs. This conservative pace allows at most
 one request per rolling minute within a collection. Other project traffic,
 token and daily quotas still apply. Check your project's
 [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) before running.
@@ -143,7 +149,7 @@ fragment, explicit ingredient and status from the image before inference.
 Never tune answers to model responses. Alternatively extend the renderer
 and run `python dataset/build.py` with DejaVu Sans installed to regenerate
 the original fixtures. Review image readability and labels, update test
-counts and account for the additional call before dispatch.
+counts and check that the eight-attempt budget covers your intended cases.
 
 Scores pool correct counts over eligible counts across returned responses.
 Empty denominators are N/A. API failures are excluded and make the overall

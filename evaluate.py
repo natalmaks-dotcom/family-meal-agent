@@ -184,6 +184,15 @@ def markdown(report, brief=False):
         "",
         *table(overall),
     ]
+    if "attempt_count" in report:
+        lines.extend(["", f"Inference attempts: {report['attempt_count']}"])
+        for case in report["cases"]:
+            if "retry" in case:
+                retry = case["retry"]
+                lines.append(
+                    f"- {case['id']} initial: {case['initial']['error']} · "
+                    f"retry: {retry.get('error', retry['outcome'])}"
+                )
     if brief:
         for case in report["cases"]:
             if "error" in case:

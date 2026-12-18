@@ -13,6 +13,8 @@ from evaluate import aggregate, compare, markdown
 
 DATA = menu.ROOT / "dataset"
 CASE_PAUSE_SECONDS = 61
+MAX_ATTEMPTS = 8
+RETRYABLE = {500, 502, 503, 504}
 
 
 def save(path, data):
@@ -50,8 +52,9 @@ def collect(out):
         prompt=menu.VERSION,
         commit=commit(),
         cases=[],
+        attempt_count=0,
     )
-    pause = False
+    initial = []
     for path in files:
         case = path.stem
         truth = read(path)
@@ -67,27 +70,55 @@ def collect(out):
             raise ValueError(f"Expected one image for {case}")
         entry = dict(id=case, expected=expected)
         meta["cases"].append(entry)
-        if pause:
-            time.sleep(CASE_PAUSE_SECONDS)
-        pause = True
-        try:
-            raw = menu.infer(images[0])
-        except menu.Failure as exc:
-            entry["error"] = str(exc)
-            if isinstance(exc, menu.ApiFailure):
-                entry.update(http_status=exc.http_status, category=exc.category)
-            elif not isinstance(exc, menu.RequestFailure):
-                # Local image and credentials checks failed before any request.
-                pause = False
-            print(case, entry["error"], flush=True)
-        else:
+        initial.append((entry, images[0]))
+
+    # Give every image its first chance before spending the remaining budget.
+    retries = []
+    pause = False
+    for phase, batch in (("initial", initial), ("retry", retries)):
+        for entry, image in batch:
+            case = entry["id"]
+            if meta["attempt_count"] >= MAX_ATTEMPTS:
+                entry[phase] = {"outcome": "skipped_attempt_limit"}
+                entry.setdefault("error", "Evaluation attempt limit reached")
+                save(out / "run.json", meta)
+                continue
+            if pause:
+                time.sleep(CASE_PAUSE_SECONDS)
+            pause = True
+            meta["attempt_count"] += 1
             try:
-                result = menu.Menu.model_validate_json(raw)
-            except menu.ValidationError:
-                (out / f"{case}.invalid.txt").write_text(raw, encoding="utf8")
+                raw = menu.infer(image)
+            except menu.Failure as exc:
+                failure = {"error": str(exc)}
+                if isinstance(exc, menu.ApiFailure):
+                    failure.update(http_status=exc.http_status, category=exc.category)
+                    if phase == "initial" and exc.http_status in RETRYABLE:
+                        retries.append((entry, image))
+                elif not isinstance(exc, menu.RequestFailure):
+                    # Local checks failed before sending a request.
+                    pause = False
+                    meta["attempt_count"] -= 1
+                entry[phase] = dict(outcome="failed", **failure)
+                print(phase, case, failure["error"], flush=True)
             else:
-                save(out / f"{case}.json", result.model_dump())
-        save(out / "run.json", meta)
+                failure = {}
+                try:
+                    result = menu.Menu.model_validate_json(raw)
+                except menu.ValidationError:
+                    (out / f"{case}.invalid.txt").write_text(raw, encoding="utf8")
+                    entry[phase] = {"outcome": "invalid_response"}
+                else:
+                    save(out / f"{case}.json", result.model_dump())
+                    entry[phase] = {"outcome": "success"}
+                if phase == "retry":
+                    print(phase, case, entry[phase]["outcome"], flush=True)
+
+            # Only the final failure affects scoring. Keep both attempt records.
+            for field in ("error", "http_status", "category"):
+                entry.pop(field, None)
+            entry.update(failure)
+            save(out / "run.json", meta)
 
 
 def reject_constant(value):
@@ -111,7 +142,11 @@ def score(out):
                 actual = raw
         else:
             actual = read(out / f"{case}.json")
-        cases.append(compare(case, entry["expected"], actual))
+        result = compare(case, entry["expected"], actual)
+        for phase in ("initial", "retry"):
+            if phase in entry:
+                result[phase] = entry[phase]
+        cases.append(result)
     execution = "API or input failure" if any("error" in c for c in cases) else "OK"
     report.update(
         cases=cases,
