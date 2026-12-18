@@ -259,8 +259,8 @@ class Pipeline(unittest.TestCase):
             out = Path(tmp) / "run"
             run.collect(out)
             self.assertEqual(run.score(out), 2)
-            self.assertEqual(mock.call_count, 4)
-            self.assertEqual([c.args for c in sleep.call_args_list], [(61,)] * 3)
+            self.assertEqual(mock.call_count, 6)
+            self.assertEqual([c.args for c in sleep.call_args_list], [(61,)] * 5)
             report = run.read(out / "report.json")
             self.assertIsNone(report["overall"]["automated_pass"])
             self.assertEqual(report["overall"]["metrics"]["uncertainty"]["total"], 0)
