@@ -178,3 +178,71 @@ explicit and whether any detail was invented. Record confirmed inventions
 separately against the run ID and compare their count with
 `max_confirmed_hallucinations`. The report leaves this count null pending
 review. An automated pass alone cannot establish semantic correctness.
+
+## Interactive menu recognition
+
+`app.py` is a Streamlit tester for a single anonymized menu. It sends upload
+bytes directly to the existing `menu.extract()` function. It uses the same
+model, prompt, validation and safe API diagnostics as the command line.
+The batch workflow, its retry budget and its evaluation data stay separate.
+
+After installing `requirements.txt` with Python 3.12, start locally with
+
+```sh
+python -m streamlit run app.py --server.address 127.0.0.1
+```
+
+With no credentials you can preview a JPEG or PNG and reset the page.
+Use an anonymized image up to 14 MB and 25 megapixels. Remove identifying
+filenames, names, faces, locations and metadata **before upload**. Uploading
+transfers the image to the Streamlit server. **Recognize menu** and **Retry
+recognition** each initiate one Gemini request. Reruns, preview, reset and
+opening the JSON panel do not initiate requests. Compare the German text
+and ingredients to the preview and verify highlighted statuses manually.
+
+The app keeps the upload and result in session memory, without application
+files, database writes or shared caches. Reset clears the current selection
+and result. Streamlit manages temporary upload buffers and disconnected
+sessions. Gemini receives the image when recognition is requested and its
+[terms for unpaid services](https://ai.google.dev/gemini-api/terms) may
+allow use of submitted content to improve products. Reset cannot recall
+an image already sent. Use only anonymized, non-sensitive data.
+
+### Deploy privately on Streamlit Community Cloud
+
+1. After review and merge, sign in at [share.streamlit.io](https://share.streamlit.io).
+   Connect GitHub and authorize access to `natalmaks-dotcom/family-meal-agent`.
+   Confirm that your Community Cloud private-app slot is available.
+2. Select **Create app → Yup, I have an app**. Choose repository
+   `natalmaks-dotcom/family-meal-agent`, branch `main`, and main file
+   `app.py`. Open **Advanced settings**, choose Python **3.12**, leave
+   **Secrets empty**, save and select **Deploy**.
+3. In the workspace, open the app's **⋮ → Settings → Sharing**. Under **Who
+   can view this app**, select **Only specific people can view this app**.
+   Review the viewer list and GitHub developer access. Leave access limited
+   to trusted testers. Open the URL in a signed-out private window and confirm
+   the uploader is inaccessible. If the app is public, leave credentials unset.
+4. Only after verifying privacy, open **Settings → Secrets**. Add a top-level
+   TOML entry in the secure editor using the following template. Replace the
+   placeholder there with your key, then save.
+
+   ```toml
+   GEMINI_API_KEY = "REPLACE_IN_STREAMLIT_ONLY"
+   ```
+
+   GitHub Actions secrets are separate. Streamlit exports top-level secrets
+   to the server environment. Never commit the secret, enter it in an upload,
+   or put it in a URL. For local-only testing use a server environment
+   variable or the ignored `.streamlit/secrets.toml` file.
+5. Reopen the private app. Reboot it from the workspace if it still shows
+   preview-only mode. Upload an anonymized image, inspect the preview and
+   select **Recognize menu**. Check the duration, table and optional
+   **Structured JSON**. Use **Reset** for a fresh test. Remove the secret
+   and reboot before making the app public.
+
+Community Cloud hosting and Gemini quotas are separate. Check your project's
+free-tier limits before testing. Anyone with app access can consume quota.
+
+[Deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+· [Sharing and privacy](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app)
+· [Secrets management](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management)

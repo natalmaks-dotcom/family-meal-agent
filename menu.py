@@ -85,11 +85,13 @@ class ApiFailure(RequestFailure):
         )
 
 
-def image_part(path):
+def image_part(path: Path | bytes):
+    """Validate a local file or an in-memory browser upload."""
     try:
-        if path.stat().st_size > 14_000_000:
+        size = len(path) if isinstance(path, bytes) else path.stat().st_size
+        if size > 14_000_000:
             raise Failure("Image exceeds 14 MB")
-        data = path.read_bytes()
+        data = path if isinstance(path, bytes) else path.read_bytes()
         with Image.open(io.BytesIO(data), formats=["JPEG", "PNG"]) as im:
             if im.width * im.height > 25_000_000:
                 raise Failure("Image exceeds 25 megapixels")
