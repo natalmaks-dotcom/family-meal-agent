@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 ROOT = Path(__file__).resolve().parent
 VERSION = "v1"
 PROMPT = (ROOT / f"prompt-{VERSION}.txt").read_text(encoding="utf8")
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 Day = Literal["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"]
 DAYS = get_args(Day)
 
@@ -85,6 +85,7 @@ def infer(path, model=MODEL):
                     response_mime_type="application/json",
                     response_json_schema=Menu.model_json_schema(),
                     max_output_tokens=4096,
+                    automatic_continuation=False,
                 ),
             )
             return response.text or ""

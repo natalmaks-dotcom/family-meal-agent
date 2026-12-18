@@ -43,9 +43,26 @@ class Extraction(unittest.TestCase):
         )
         self.assertEqual(menu.extract(self.path).model_dump(), truth())
         self.send.assert_called_once()
-        data = json.loads(self.send.call_args.args[1].content)
+        request = self.send.call_args.args[1]
+        self.assertTrue(request.url.path.endswith(f"/{menu.MODEL}:generateContent"))
+        data = json.loads(request.content)
+        self.assertEqual(data["generationConfig"]["responseMimeType"], "application/json")
         self.assertIn("responseJsonSchema", data["generationConfig"])
         self.assertIn("image/png", str(data["contents"]))
+
+    def test_no_followup_on_continuation(self):
+        partial = {
+            "finishReason": "CONTINUATION",
+            "continuationToken": "YWJj",
+            "content": {"parts": [{"text": "{"}]},
+        }
+        self.send.side_effect = [
+            httpx2.Response(200, json={"candidates": [partial]}),
+            AssertionError("Unexpected follow-up request"),
+        ]
+        with self.assertRaisesRegex(menu.Failure, "Invalid Gemini"):
+            menu.extract(self.path)
+        self.send.assert_called_once()
 
     def test_credentials(self):
         os.environ.clear()

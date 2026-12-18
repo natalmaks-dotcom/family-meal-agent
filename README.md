@@ -56,11 +56,14 @@ them gives no estimate of real model accuracy.
 
 ### Live use and cost
 
-The default image-capable model candidate is `gemini-3.1-flash-lite`.
-Check [model availability](https://ai.google.dev/gemini-api/docs/models),
-[pricing](https://ai.google.dev/gemini-api/docs/pricing) and your project's
-quota before running. Free-tier eligibility and availability in your region
-are unverified. The code cannot enforce a zero bill. Use a project with
+The default model is `gemini-3.5-flash-lite`. Google's
+[Gemini Cookbook](https://github.com/google-gemini/cookbook/blob/main/quickstarts/Get_started.ipynb)
+lists it for high-volume extraction on free and paid tiers. The
+[Generate Content guide](https://github.com/google-gemini/cookbook/blob/main/quickstarts/Get_started_Generate_Content.ipynb)
+covers image inputs and structured JSON with the Python SDK.
+Check [pricing](https://ai.google.dev/gemini-api/docs/pricing) and your project's
+regional availability, billing tier and quota before running. The code cannot
+enforce a zero bill. Use a project with
 billing disabled if charges must be impossible. Use synthetic data only.
 
 For local inference, inject `GEMINI_API_KEY` through a secret manager or
@@ -78,7 +81,8 @@ python run.py score results/trial-01
 ```
 
 The single-image command makes one request. Collection makes four more
-(one per JSON fixture, one SDK attempt each, 60 second timeout). Run only
+(one per JSON fixture, one SDK attempt each, 60 second timeout,
+no retries or automatic continuations). Run only
 the commands you need. Images must be JPEG or PNG up to 14 MB and 25 MP.
 Only prompt, image and output schema go to Gemini. Ground truth stays local.
 The schema requires five unique German weekdays, each with `text`,
