@@ -1,0 +1,59 @@
+{
+  "id": "columns",
+  "original": {
+    "Montag": "Tofu mit Reis",
+    "Dienstag": "Fisch mit Gemüse",
+    "Mittwoch": "Polenta mit Mais",
+    "Donnerstag": "Pasta mit Pesto",
+    "Freitag": "Brot mit Ei"
+  },
+  "expected": {
+    "meals": [
+      {
+        "day": "Montag",
+        "text": "Tofu mit Reis",
+        "ingredients": [
+          "Tofu",
+          "Reis"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Dienstag",
+        "text": "Fisch mit Gemüse",
+        "ingredients": [
+          "Fisch",
+          "Gemüse"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Mittwoch",
+        "text": "Polenta mit Mais",
+        "ingredients": [
+          "Polenta",
+          "Mais"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Donnerstag",
+        "text": "Pasta mit Pesto",
+        "ingredients": [
+          "Pasta",
+          "Pesto"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Freitag",
+        "text": "Brot mit Ei",
+        "ingredients": [
+          "Brot",
+          "Ei"
+        ],
+        "status": "readable"
+      }
+    ]
+  }
+}

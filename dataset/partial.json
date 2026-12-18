@@ -1,0 +1,53 @@
+{
+  "id": "partial",
+  "original": {
+    "Montag": "Penne mit Spinat",
+    "Dienstag": "Gnocchi mit Pilzen",
+    "Mittwoch": "",
+    "Donnerstag": "Couscous mit Bohnen",
+    "Freitag": "Suppe mit Linsen"
+  },
+  "expected": {
+    "meals": [
+      {
+        "day": "Montag",
+        "text": "Penne mit Spinat",
+        "ingredients": [
+          "Penne",
+          "Spinat"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Dienstag",
+        "text": "",
+        "ingredients": [],
+        "status": "unreadable"
+      },
+      {
+        "day": "Mittwoch",
+        "text": "",
+        "ingredients": [],
+        "status": "missing"
+      },
+      {
+        "day": "Donnerstag",
+        "text": "Couscous mit Bohnen",
+        "ingredients": [
+          "Couscous",
+          "Bohnen"
+        ],
+        "status": "readable"
+      },
+      {
+        "day": "Freitag",
+        "text": "Suppe mit Linsen",
+        "ingredients": [
+          "Suppe",
+          "Linsen"
+        ],
+        "status": "readable"
+      }
+    ]
+  }
+}
